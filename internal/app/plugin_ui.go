@@ -1125,16 +1125,19 @@ func (a *app) pluginSearchView(c *ui.Context, p *pluginApp, pg *pluginPage) {
 	cardW := pluginPosterCardWidth(winW, inset, cols)
 	l := pg.search
 	prefix := "pl-" + p.id
-	hasAI := p.hasCap(plugin.CapAISearch)
+	isCreator := pg.creatorURL != ""
+	hasAI := !isCreator && p.hasCap(plugin.CapAISearch)
 
 	a.registerBackToTopScroll(&l.scroll)
-	ui.Scroll(c.Key(prefix+"-search-scroll:"+pg.query)).Grow(1).Padding(8, inset+barGutter, 28, inset).Gap(16).
+	ui.Scroll(c.Key(prefix+"-search-scroll:"+pg.query+pg.creatorURL)).Grow(1).Padding(8, inset+barGutter, 28, inset).Gap(16).
 		TrackScroll(&l.scroll).Children(func() {
 		ui.Row(c.Key(prefix + "-search-head")).AlignItems(ui.Center).Gap(10).Children(func() {
-			rawText(c, pg.query).FontSize(18.5).FontWeight(700).TextColor(pal.strong).SingleLine().Shrink(1).MinWidth(0)
+			rawText(c, pluginFirstNonEmpty(pg.title, pg.query)).FontSize(18.5).FontWeight(700).TextColor(pal.strong).SingleLine().Shrink(1).MinWidth(0)
 			if l.loaded {
 				foundMsg := fmt.Sprintf("共找到 %d 部相关影视", len(l.items))
-				if isRadioPlugin(p) {
+				if isCreator {
+					foundMsg = fmt.Sprintf("已加载 %d 个视频", len(l.items))
+				} else if isRadioPlugin(p) {
 					foundMsg = fmt.Sprintf("共找到 %d 个相关电台", len(l.items))
 				}
 				ui.Text(c, tl(foundMsg)).FontSize(12.5).TextColor(pal.muted)
@@ -1158,6 +1161,9 @@ func (a *app) pluginSearchView(c *ui.Context, p *pluginApp, pg *pluginPage) {
 
 		if l.loading && len(l.items) == 0 {
 			searchLoad := onOff(isRadioPlugin(p), "正在搜索电台库…", "正在搜索片库…")
+			if isCreator {
+				searchLoad = "正在加载发布者视频…"
+			}
 			ui.Text(c, tl(searchLoad)).FontSize(13.5).TextColor(pal.muted).Padding(20, 0)
 			return
 		}
@@ -1165,6 +1171,8 @@ func (a *app) pluginSearchView(c *ui.Context, p *pluginApp, pg *pluginPage) {
 			emptyMsg := onOff(hasAI, "没有找到匹配的影视，可点击右上角「改用 AI 智能找片」试试剧情检索", "没有找到匹配的影视")
 			if isRadioPlugin(p) {
 				emptyMsg = "没有找到匹配的电台"
+			} else if isCreator {
+				emptyMsg = "暂无可显示的视频"
 			}
 			ui.Text(c, tl(emptyMsg)).FontSize(13.5).TextColor(pal.muted).Padding(20, 0)
 			return

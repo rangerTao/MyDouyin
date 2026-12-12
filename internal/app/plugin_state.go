@@ -529,11 +529,12 @@ type pluginAISearchState struct {
 }
 
 type pluginPage struct {
-	kind   pluginPageKind
-	title  string
-	query  string
-	search *pluginCardList
-	player *pluginPlayer
+	kind       pluginPageKind
+	title      string
+	query      string
+	creatorURL string
+	search     *pluginCardList
+	player     *pluginPlayer
 }
 
 type pluginApp struct {
@@ -1313,7 +1314,7 @@ func (a *app) pluginSearchFor(p *pluginApp, raw string) {
 	if top := p.top(); top != nil && top.kind == pluginPagePlayer {
 		a.pluginPopFor(p)
 	}
-	if top := p.top(); top != nil && top.kind == pluginPageSearch {
+	if top := p.top(); top != nil && top.kind == pluginPageSearch && top.creatorURL == "" {
 		top.query = q
 		top.title = q
 		if top.search == nil {
@@ -1327,6 +1328,18 @@ func (a *app) pluginSearchFor(p *pluginApp, raw string) {
 		title:  q,
 		query:  q,
 		search: newPluginCardList(),
+	}
+	p.push(pg)
+	a.pluginLoadSearchPage(p, pg, false)
+}
+
+func (a *app) pluginOpenCreatorFor(p *pluginApp, title, creatorURL string) {
+	a.pluginPopFor(p)
+	pg := &pluginPage{
+		kind:       pluginPageSearch,
+		title:      title,
+		creatorURL: creatorURL,
+		search:     newPluginCardList(),
 	}
 	p.push(pg)
 	a.pluginLoadSearchPage(p, pg, false)
@@ -1350,13 +1363,15 @@ func (a *app) pluginLoadSearchPage(p *pluginApp, pg *pluginPage, more bool) {
 	l.err = ""
 	gen := l.gen
 	query := pg.query
+	creatorURL := pg.creatorURL
 	inst := p.inst
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), pluginRequestTimeout)
 		res, err := inst.BrowseCatalog(ctx, plugin.BrowseQuery{
-			Query: query,
-			Page:  reqPage,
-			Limit: pluginCatalogPageLimit,
+			Query:      query,
+			CreatorURL: creatorURL,
+			Page:       reqPage,
+			Limit:      pluginCatalogPageLimit,
 		})
 		cancel()
 		a.post(func() {
