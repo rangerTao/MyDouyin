@@ -47,6 +47,7 @@ type NetworkPolicy struct {
 	BaseURL      string   `json:"baseUrl,omitempty"`
 	ProxyPolicy  string   `json:"proxyPolicy,omitempty"` // "direct", "proxy", "system"
 	AllowedHosts []string `json:"allowedHosts,omitempty"`
+	TLSProfile   string   `json:"tlsProfile,omitempty"` // "classical" uses X25519 and P-256
 	ImageReferer string   `json:"imageReferer,omitempty"`
 }
 
@@ -287,15 +288,16 @@ type HomeFeed struct {
 }
 
 type BrowseQuery struct {
-	Query   string            `json:"query,omitempty"`
-	Kind    string            `json:"kind,omitempty"`
-	Genre   string            `json:"genre,omitempty"`
-	Area    string            `json:"area,omitempty"`
-	Year    string            `json:"year,omitempty"`
-	Sort    string            `json:"sort,omitempty"`
-	Page    int               `json:"page,omitempty"`
-	Limit   int               `json:"limit,omitempty"`
-	Filters map[string]string `json:"filters,omitempty"`
+	CreatorURL string            `json:"creator_url,omitempty"`
+	Query      string            `json:"query,omitempty"`
+	Kind       string            `json:"kind,omitempty"`
+	Genre      string            `json:"genre,omitempty"`
+	Area       string            `json:"area,omitempty"`
+	Year       string            `json:"year,omitempty"`
+	Sort       string            `json:"sort,omitempty"`
+	Page       int               `json:"page,omitempty"`
+	Limit      int               `json:"limit,omitempty"`
+	Filters    map[string]string `json:"filters,omitempty"`
 }
 
 type BrowsePage struct {
@@ -352,6 +354,10 @@ type WorkDetail struct {
 	TotalEpisodeCount   int             `json:"total_episode_count,omitempty"`
 	EpisodeProgressText string          `json:"episode_progress_text,omitempty"`
 	Variants            []SeasonVariant `json:"variants,omitempty"`
+	CreatorName         string          `json:"creator_name,omitempty"`
+	CreatorURL          string          `json:"creator_url,omitempty"`
+	CreatorVideos       []CatalogCard   `json:"creator_videos,omitempty"`
+	Related             []CatalogCard   `json:"related,omitempty"`
 }
 
 type EpisodeItem struct {

@@ -2436,11 +2436,12 @@ func (a *app) pluginWatchDescFooter(c *ui.Context, p *pluginApp, pl *pluginPlaye
 
 func (a *app) pluginDrawer(c *ui.Context, p *pluginApp, pl *pluginPlayer, drawerW float32) {
 	prefix := "pl-" + p.id
+	hasVideoInfo := pl.detail.CreatorName != "" || len(pl.detail.Related) > 0 || len(pl.detail.CreatorVideos) > 0
 	ui.Column(c.Key(prefix+"-drawer")).Width(drawerW).Shrink(0).MinHeight(0).Radius(12).
 		Background(pal.raised).Border(1, pal.cardBorder).Clip().Children(func() {
 		ui.Row(c.Key(prefix+"-drawer-head")).Height(44).Padding(0, 10, 0, 14).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, tl("选集与季数")).FontSize(14).FontWeight(700).TextColor(pal.strong).Grow(1)
-			if len(pl.episodes) > 0 {
+			ui.Text(c, tl(onOff(hasVideoInfo, "视频信息", "选集与季数"))).FontSize(14).FontWeight(700).TextColor(pal.strong).Grow(1)
+			if len(pl.episodes) > 0 && (!hasVideoInfo || len(pl.episodes) > 1) {
 				ui.Text(c, tl(fmt.Sprintf("共 %d 集", len(pl.episodes)))).FontSize(12).TextColor(pal.muted)
 			}
 			if iconButton(c.Key(prefix+"-drawer-close"), iconClose, 14, pal.muted, "收起侧栏").Clicked() {
@@ -2450,6 +2451,29 @@ func (a *app) pluginDrawer(c *ui.Context, p *pluginApp, pl *pluginPlayer, drawer
 		ui.Box(c).Height(1).Background(pal.hairline)
 
 		ui.Scroll(c.Key(prefix + "-drawer-scroll")).Grow(1).Padding(12).Gap(14).TrackScroll(&pl.drawerScroll).Children(func() {
+			if pl.detail.CreatorName != "" {
+				ui.Column(c.Key(prefix + "-creator")).Gap(4).Children(func() {
+					ui.Text(c, tl("发布者")).FontSize(12).TextColor(pal.muted)
+					profile, err := url.Parse(pl.detail.CreatorURL)
+					if err != nil || profile.Hostname() == "" || profile.Scheme != "https" || profile.User != nil {
+						rawText(c, pl.detail.CreatorName).FontSize(14).FontWeight(700).TextColor(pal.strong).MaxLines(2)
+						return
+					}
+					link := ui.ButtonBase(c.Key(prefix + "-creator-link")).Row().AlignItems(ui.Center).
+						Label(rawStr(pl.detail.CreatorName)).Tooltip(tl("打开发布者主页"))
+					link.Children(func() {
+						rawText(c, pl.detail.CreatorName).FontSize(14).FontWeight(700).TextColor(pal.accent).MaxLines(2)
+					})
+					if link.Clicked() {
+						a.pluginOpenCreatorFor(p, pl.detail.CreatorName, profile.String())
+					}
+				})
+			}
+			a.pluginDrawerVideos(c, p, prefix+"-creator-videos", "发布者的其他视频", pl.detail.CreatorVideos)
+			a.pluginDrawerVideos(c, p, prefix+"-related", "相关视频", pl.detail.Related)
+			if hasVideoInfo && len(pl.episodes) <= 1 && len(pl.detail.Variants) <= 1 {
+				return
+			}
 			if len(pl.detail.Variants) > 1 {
 				ui.Column(c.Key(prefix + "-variants")).Gap(8).Children(func() {
 					ui.Text(c, tl("多季 / 版本切换")).FontSize(12).FontWeight(600).TextColor(pal.muted)
@@ -2549,6 +2573,35 @@ func (a *app) pluginDrawer(c *ui.Context, p *pluginApp, pl *pluginPlayer, drawer
 				})
 			}
 		})
+	})
+}
+
+func (a *app) pluginDrawerVideos(c *ui.Context, p *pluginApp, key, title string, cards []plugin.CatalogCard) {
+	if len(cards) == 0 {
+		return
+	}
+	ui.Column(c.Key(key)).Gap(6).Children(func() {
+		ui.Text(c, tl(title)).FontSize(12).FontWeight(600).TextColor(pal.muted)
+		for _, card := range cards {
+			btn := ui.ButtonBase(c.Key(key + ":" + card.ID)).Row().FillWidth().Padding(4).Gap(8).
+				AlignItems(ui.Center).Radius(6).Background(pal.well).Label(rawStr(card.Title))
+			if btn.Hovered() {
+				btn.Background(pal.hover)
+			}
+			btn.Children(func() {
+				ui.Box(c).Size(88, 50).Shrink(0).Radius(4).Clip().Background(pal.pillBg).Children(func() {
+					if p.img != nil && card.PosterURL != "" {
+						if bmp := p.img.getSized(card.PosterURL, 176); bmp != nil {
+							ui.Image(c, bmp).Absolute().Top(0).Bottom(0).Left(0).Right(0).Fit(ui.Cover)
+						}
+					}
+				})
+				rawText(c, card.Title).Grow(1).MinWidth(0).FontSize(12).TextColor(pal.text).MaxLines(2)
+			})
+			if btn.Clicked() {
+				a.pluginOpenCardFor(p, card)
+			}
+		}
 	})
 }
 

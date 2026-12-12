@@ -1,0 +1,25 @@
+{
+  "id": "pornhub",
+  "version": "0.1.3",
+  "name": "Pornhub",
+  "label": "Pornhub (18+)",
+  "group": "vod_drama",
+  "accentColor": "#FF9900",
+  "entry": "plugin.ts",
+  "searchHint": "搜索视频标题或标签",
+  "network": {
+    "baseUrl": "https://www.pornhub.com",
+    "proxyPolicy": "system",
+    "tlsProfile": "classical",
+    "allowedHosts": ["pornhub.com", "*.pornhub.com", "phncdn.com", "*.phncdn.com"]
+  },
+  "capabilities": ["home", "catalog", "detail", "search"],
+  "channels": [
+    { "id": "home", "title": "推荐", "kind": "shelves" },
+    { "id": "videos", "title": "视频", "kind": "grid" }
+  ],
+  "open": {
+    "urlHosts": ["pornhub.com"],
+    "idQueryParams": ["viewkey"]
+  }
+}

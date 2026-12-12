@@ -212,6 +212,10 @@ func cloneWorkDetail(wd WorkDetail) WorkDetail {
 		TotalEpisodeCount:   wd.TotalEpisodeCount,
 		EpisodeProgressText: strings.Clone(wd.EpisodeProgressText),
 		Variants:            vars,
+		CreatorName:         strings.Clone(wd.CreatorName),
+		CreatorURL:          strings.Clone(wd.CreatorURL),
+		CreatorVideos:       cloneCatalogCards(wd.CreatorVideos),
+		Related:             cloneCatalogCards(wd.Related),
 	}
 }
 

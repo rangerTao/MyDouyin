@@ -3,6 +3,7 @@ package plugin
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -20,6 +22,30 @@ import (
 	"github.com/MoeForge/moejs"
 	"github.com/andybalholm/brotli"
 )
+
+func TestPluginTLSProfileIsScopedToOptIn(t *testing.T) {
+	t.Parallel()
+	for _, profile := range []string{"", "classical"} {
+		host, err := newPluginNetHost(Manifest{Network: NetworkPolicy{TLSProfile: profile}}, RuntimeConfig{}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer host.close()
+		config := host.tr.TLSClientConfig
+		if profile == "" {
+			if config != nil {
+				t.Fatal("default plugin transport has an explicit TLS configuration")
+			}
+			continue
+		}
+		if config == nil || !slices.Equal(config.CurvePreferences, []tls.CurveID{tls.X25519, tls.CurveP256}) {
+			t.Fatal("classical profile does not select X25519 and P-256")
+		}
+		if host.mediaClient.Transport != host.tr {
+			t.Fatal("media client does not share the configured plugin transport")
+		}
+	}
+}
 
 func TestExternalTSPluginInstallExportVerifyAllEpisodesFallbackAndRemove(t *testing.T) {
 	t.Parallel()
